@@ -10,6 +10,7 @@ dans main (compte compromis, initié) est signé comme les autres et passe.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from datetime import datetime, timezone
@@ -23,10 +24,19 @@ COSIGN_NAMES = ("cosign", "cosign-windows-amd64")
 
 
 def cosign_bin() -> str:
+    """Ordre : variable COSIGN_BIN, PATH, puis dossier des paquets winget.
+
+    winget n'ajoute pas toujours de lien dans le PATH pour cosign.
+    """
+    if env := os.environ.get("COSIGN_BIN"):
+        return env
     for name in COSIGN_NAMES:
         if path := shutil.which(name):
             return path
-    raise FileNotFoundError("cosign introuvable dans le PATH (winget install Sigstore.Cosign)")
+    packages = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Packages"
+    for exe in sorted(packages.glob("Sigstore.Cosign_*/cosign*.exe")):
+        return str(exe)
+    raise FileNotFoundError("cosign introuvable (winget install Sigstore.Cosign, ou variable COSIGN_BIN)")
 
 
 def bundle_path(doc: Path) -> Path:
