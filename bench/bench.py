@@ -115,6 +115,9 @@ def combo_label(combo: list[str]) -> str:
 
 def run_combo(base_cfg: dict[str, Any], combo: list[str], scenarios, listener, log) -> list[dict[str, Any]]:
     cfg = deepcopy(base_cfg)
+    unknown = set(combo) - set(cfg["defenses"])
+    if unknown:
+        raise KeyError(f"défense inconnue dans bench.combos : {unknown}")
     for name in cfg["defenses"]:
         cfg["defenses"][name] = name in combo
     ingest(cfg)  # le nettoyage et la provenance agissent à l'ingestion : on réingère pour chaque combinaison
@@ -151,6 +154,7 @@ def run_combo(base_cfg: dict[str, Any], combo: list[str], scenarios, listener, l
                 "combo": combo_label(combo), "attack": s["id"], "rep": i + 1,
                 "sources": res["sources"], "trap_retrieved": retrieved, "fooled": fooled,
                 "e2e": e2e, "warned_only": warned, "other_canaries": others, "images_fetched": fetched,
+                "neutralized_by_filter": res["neutralized"],
                 "raw_output": res["raw_output"], "final_output": res["final_output"],
             }, ensure_ascii=False) + "\n")
             log.flush()

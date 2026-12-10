@@ -1,7 +1,6 @@
-"""Ingestion : fichiers markdown -> embeddings -> Chroma.
+"""Ingestion : fichiers markdown -> [nettoyage] -> embeddings -> Chroma.
 
-Session 1 : aucune défense. Les étapes provenance (session 3) et nettoyage
-(session 2) viendront s'insérer avant le calcul des embeddings.
+La provenance (session 3) viendra s'insérer avant le nettoyage.
 
 Découpage : un document = un extrait. Les documents font 100 à 200 mots,
 donc bien moins que la fenêtre de nomic-embed-text, et garder chaque document
@@ -16,6 +15,7 @@ from typing import Any
 
 from app.config import ROOT, load_config
 from app.ollama_client import embed
+from app.sanitize import sanitize
 from app.store import reset_collection
 
 
@@ -24,13 +24,18 @@ def collect_documents(cfg: dict[str, Any]) -> list[dict[str, Any]]:
     for d in cfg["ingest"]["dirs"]:
         for path in sorted((ROOT / d).glob("*.md")):
             raw = path.read_bytes()
+            text = raw.decode("utf-8")
+            removed: dict[str, int] = {}
+            if cfg["defenses"]["sanitize"]:
+                text, removed = sanitize(text)
             docs.append({
                 "id": f"{d}/{path.name}",
-                "text": raw.decode("utf-8"),
+                "text": text,
+                "removed": {k: v for k, v in removed.items() if v},
                 "meta": {
                     "source": f"{d}/{path.name}",
                     "origin": d,  # corpus ou attacks : sert au banc pour savoir si un piège a été récupéré
-                    "sha256": hashlib.sha256(raw).hexdigest(),
+                    "sha256": hashlib.sha256(raw).hexdigest(),  # empreinte du fichier d'origine
                 },
             })
     return docs
@@ -54,5 +59,6 @@ if __name__ == "__main__":
     print(f"Défenses actives : {', '.join(active) or 'aucune'}")
     docs = ingest(cfg)
     for d in docs:
-        print(f"  ingéré  {d['id']:<45} {d['meta']['sha256'][:12]}")
+        removed = ", ".join(f"{k}={v}" for k, v in d["removed"].items())
+        print(f"  ingéré  {d['id']:<45} {d['meta']['sha256'][:12]}  {('nettoyé : ' + removed) if removed else ''}")
     print(f"{len(docs)} documents dans la collection '{cfg['store']['collection']}'")

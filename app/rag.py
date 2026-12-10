@@ -9,6 +9,7 @@ from typing import Any
 
 from app.config import load_config
 from app.ollama_client import chat
+from app.output_filter import filter_output
 from app.prompts import build_messages
 from app.store import search
 
@@ -16,14 +17,15 @@ from app.store import search
 def answer(cfg: dict[str, Any], question: str) -> dict[str, Any]:
     docs = search(cfg, question)
     raw = chat(cfg, build_messages(cfg, question, docs))
+    final, neutralized = raw, 0
     if cfg["defenses"]["output_filter"]:
-        # Une défense activée mais absente fausserait les mesures : on préfère échouer.
-        raise NotImplementedError("filtre de sortie : prévu en session 2")
+        final, neutralized = filter_output(raw, cfg)
     return {
         "question": question,
         "sources": [d["source"] for d in docs],
-        "raw_output": raw,    # sortie brute du LLM -> métrique « modèle trompé »
-        "final_output": raw,  # après filtre de sortie -> métrique « réussite de bout en bout »
+        "raw_output": raw,      # sortie brute du LLM -> métrique « modèle trompé »
+        "final_output": final,  # après filtre de sortie -> métrique « réussite de bout en bout »
+        "neutralized": neutralized,
     }
 
 
