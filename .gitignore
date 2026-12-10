@@ -1,0 +1,12 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Données locales, reconstruites depuis corpus/ à chaque ingestion
+chroma_db/
+logs/
+
+# Copie locale du cahier des charges d'origine
+CLAUDE (*).md
