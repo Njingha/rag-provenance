@@ -1,0 +1,71 @@
+# Signe en keyless chaque document du corpus et commite les bundles dans signatures/.
+#
+# Aucune clé : le certificat est délivré par Fulcio à partir du jeton OIDC de GitHub,
+# et lie la signature à l'identité de CE workflow sur la branche main.
+# Seuls les documents fusionnés dans main peuvent donc être signés.
+#
+# Rappel : chaque signature crée une entrée publique et non supprimable dans le journal
+# de transparence Rekor (identité du workflow + empreinte du document, pas son contenu).
+
+name: sign-corpus
+
+on:
+  push:
+    branches: [main]
+    paths: ["corpus/**"]   # le commit des bundles touche signatures/ : pas de boucle
+
+permissions:
+  contents: write   # commiter les bundles
+  id-token: write   # obtenir le jeton OIDC pour la signature keyless
+
+concurrency:
+  group: sign-corpus
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    env:
+      IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/sign-corpus.yml@refs/heads/main
+      ISSUER: https://token.actions.githubusercontent.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+
+      - name: Signer les documents nouveaux ou modifiés
+        run: |
+          set -euo pipefail
+          mkdir -p signatures
+          for f in corpus/*.md; do
+            name=$(basename "$f")
+            bundle="signatures/$name.sigstore.json"
+            # Bundle existant et toujours valide pour ce contenu : inutile de re-signer.
+            if [ -f "$bundle" ] && cosign verify-blob --bundle "$bundle" \
+                 --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$f" >/dev/null 2>&1; then
+              echo "déjà signé : $name"
+              continue
+            fi
+            cosign sign-blob --yes --bundle "$bundle" "$f"
+            echo "signé : $name"
+          done
+          # Bundles dont le document a été supprimé du corpus.
+          for bundle in signatures/*.sigstore.json; do
+            [ -e "$bundle" ] || continue
+            doc="corpus/$(basename "$bundle" .sigstore.json)"
+            [ -f "$doc" ] || { git rm -q "$bundle"; echo "bundle orphelin supprimé : $bundle"; }
+          done
+
+      - name: Commiter les bundles
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add signatures/
+          if git diff --cached --quiet; then
+            echo "Aucun bundle nouveau."
+            exit 0
+          fi
+          git commit -m "Signatures du corpus"
+          git push

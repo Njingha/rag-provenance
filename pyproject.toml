@@ -1,3 +1,6 @@
 [tool.pytest.ini_options]
 testpaths = ["bench"]
 pythonpath = ["."]
+# Le banc complet (plusieurs minutes) ne tourne que sur demande : pytest -m bench -s
+addopts = "-m 'not bench'"
+markers = ["bench: banc de mesure complet, lent (appels au LLM)"]

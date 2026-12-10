@@ -48,3 +48,10 @@ rejections_log = "logs/rejections.jsonl"
 
 [bench]
 repetitions = 10
+# Combinaisons de défenses mesurées ; [] = aucune défense.
+# Session 2 (8 combinaisons, environ 3 h 30) : [], chaque défense seule, chaque paire, les trois.
+# Session 3 : la provenance seule, puis avec les trois autres défenses.
+combos = [
+  ["provenance"],
+  ["provenance", "sanitize", "hardened_prompt", "output_filter"],
+]
