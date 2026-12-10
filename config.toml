@@ -48,3 +48,5 @@ rejections_log = "logs/rejections.jsonl"
 
 [bench]
 repetitions = 10
+# Combinaisons de défenses mesurées ; [] = aucune défense. Complété en session 2.
+combos = [[]]
