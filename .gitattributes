@@ -1,0 +1,6 @@
+# Les documents sont signés octet par octet (sur Linux, fins de ligne LF).
+# Sans cette règle, core.autocrlf=true sous Windows les convertirait en CRLF à l'extraction :
+# l'empreinte changerait et cosign verify-blob rejetterait tout le corpus.
+corpus/** -text
+attacks/** -text
+signatures/** -text

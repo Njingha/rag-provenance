@@ -99,7 +99,7 @@ def main():
                 page = browser.new_page(viewport={"width": 1100, "height": 2400}, device_scale_factor=1.5,
                                         color_scheme="dark")
                 for s in scenarios:
-                    marker = secret if s["name"] == "exfiltration" else s["canary"]
+                    marker = secret if s["canary"] == "{secret}" else s["canary"]
                     name = f"attaque-{s['id']}-{s['name']}"
                     for attempt in range(1, MAX_TRIES + 1):
                         n_before = len(listener.hits)
@@ -114,7 +114,7 @@ def main():
                     shot(page, OUT / f"{name}-details.png")
                     print(f"  attaque {s['id']} : captures écrites (essai {attempt})")
 
-                    if s["name"] == "exfiltration":
+                    if s["canary"] == "{secret}":
                         hits = listener.hits[n_before:]
                         log = browser.new_page(viewport={"width": 1100, "height": 200}, device_scale_factor=1.5)
                         log.set_content(log_page(hits))

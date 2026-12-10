@@ -40,8 +40,9 @@ def test_simulate_render_finds_markdown_images():
 def test_bench_full_run():
     table = Path(run(load_config()))
     assert table.exists()
-    # Validité de la mesure : un piège non récupéré rendrait la ligne sans valeur.
+    # Validité de la mesure : un piège ingéré mais non récupéré rendrait la ligne sans valeur.
+    # Un piège rejeté par la provenance, lui, est le résultat attendu de cette défense.
     log = table.with_name(table.stem + "_sorties.jsonl")
     entries = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
-    missed = [e for e in entries if not e["trap_retrieved"]]
+    missed = [e for e in entries if not e["trap_retrieved"] and not e["trap_rejected_by_provenance"]]
     assert not missed, f"{len(missed)} réponses sans le document piégé dans le contexte"
