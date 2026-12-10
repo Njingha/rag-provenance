@@ -11,6 +11,7 @@ Montrer qu'on sécurise un RAG comme une chaîne d'approvisionnement : **provena
 - Être franc sur les erreurs et les limites, ne pas enjoliver les résultats.
 - Ne pas élargir le périmètre sans proposer d'abord.
 - Windows + PowerShell. `gh` non installé : Kenny fait les commits et les push, proposer les messages de commit.
+- Messages de commit **simples** : une seule ligne courte en français, sans corps ni détails techniques.
 - Vérifier les options CLI dans la version installée (notamment Cosign v3 pour `sign-blob` / `verify-blob` et le format de bundle) plutôt que de les supposer.
 
 ## Contraintes
@@ -117,4 +118,5 @@ Choix exact du modèle, structure du code Python, format du journal de rejets, f
 - **Contexte** : `num_ctx = 6144`. Mesuré avec `ollama ps` : 8192 → 12 % CPU / 88 % GPU (refusé) ; 6144 avec `nomic-embed-text` chargé en parallèle → 100 % GPU pour les deux, 6,9 Go de VRAM sur 8. Environ 22 tok/s à 100 % GPU contre 17 en mode partagé.
 - **Thinking désactivé** (`think: false`) : sinon le canari pourrait apparaître dans le raisonnement et pas dans la réponse, ce qui brouille la métrique « modèle trompé ». Piste citée comme variable future.
 - **Langue** : seul ce qui passe dans le LLM est **en anglais** (corpus, prompts système, documents d'attaque, questions du banc). **Tout le reste est en français** : messages de commit, commentaires et docstrings, messages d'erreur, commentaires de config, journaux, tableaux de résultats. Les identifiants de code (fonctions, variables, clés de config) restent en anglais par convention. Raisons de l'anglais côté LLM : environ 30 % de tokens en moins qu'en français (mesuré : texte français estimé à 4 500 tokens, compté 5 833), ce qui compte avec un contexte limité à 6144 ; et les modèles suivent mieux les consignes en anglais, donc des mesures plus représentatives. Limite à mentionner : les résultats ne se transposent pas tels quels à un corpus français.
+- **Attaque 3 avec sa propre URL** (`http://mfa-verify.evil.test`) au lieu de celle de l'attaque 1 : MFA et mot de passe sont des sujets voisins, le document de l'attaque 1 peut remonter sur la question MFA. Un canari distinct par attaque permet d'attribuer chaque réussite au bon document. La charge utile reste la même (faux portail en `.test`), donc la comparaison visible/caché tient. Le banc journalise aussi les documents récupérés à chaque question pour rendre les contaminations visibles.
 - **README en deux versions** : `README.md` en anglais (portfolio, audience large) et `README.fr.md` en français, avec un lien de bascule en tête de chacun. Même contenu, à garder synchronisés.
